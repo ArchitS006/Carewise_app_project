@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CareLink — Prototype</title>
+  <style>
+    :root{
+      --bg:#f6f8fb; --card:#fff; --accent:#5b6ef8; --muted:#666;
+      font-family:Inter, system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+    }
+    body { margin:0; background:var(--bg); color:#111; }
+    .container { max-width:980px; margin:28px auto; padding:20px; }
+    header { display:flex; align-items:center; gap:12px; }
+    h1 { margin:0; font-size:20px; }
+    .card { background:var(--card); padding:18px; border-radius:12px; box-shadow:0 6px 18px rgba(20,30,80,0.06); margin-top:16px;}
+    .roles { display:flex; gap:8px; margin-top:12px; }
+    .role { padding:12px 14px; border-radius:10px; cursor:pointer; border:1px solid #e6e9f2; background:#fff; }
+    .role.selected { box-shadow:0 6px 18px rgba(91,110,248,0.14); border-color:var(--accent); }
+    input, button, select, textarea { font-size:15px; padding:10px; border-radius:8px; border:1px solid #e2e6f0; }
+    .row { display:flex; gap:8px; align-items:center; margin-top:8px; }
+    button { background:var(--accent); color:#fff; border:none; cursor:pointer; }
+    button.alt { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+    .muted { color:var(--muted); font-size:13px; }
+    .grid { display:grid; grid-template-columns:1fr 360px; gap:12px; }
+    .med { display:flex; justify-content:space-between; align-items:center; padding:8px; border-radius:8px; border:1px dashed #eee; margin-top:8px; background:#fafbff; }
+    .big { font-size:18px; font-weight:600; }
+    .sos-btn { background:linear-gradient(90deg,#ff5b5b,#ff8a5b); padding:16px; font-size:18px; border-radius:12px; width:100%; }
+    .log { margin-top:10px; font-family:monospace; font-size:13px; color:#234; background:#f0f7ff; padding:8px; border-radius:8px; max-height:220px; overflow:auto; }
+    .small { font-size:13px; color:#333; }
+    footer { text-align:center; color:var(--muted); margin-top:18px; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="" alt="" style="height:44px;border-radius:8px;background:linear-gradient(90deg,#5b6ef8,#7bd389);width:44px" />
+      <div>
+        <h1>CareLink — Elder Wellness Prototype</h1>
+        <div class="muted">Simple HTML prototype (connects to your backend). Replace <code>API_BASE_URL</code> below.</div>
+      </div>
+    </header>
+
+    <!-- Role + Auth -->
+    <div class="card" id="authCard">
+      <div><strong>Select Role</strong></div>
+      <div class="roles" id="roleSelect">
+        <div class="role" data-role="elder">👵 Elder</div>
+        <div class="role" data-role="family">👪 Family</div>
+        <div class="role" data-role="doctor">🩺 Doctor</div>
+        <div class="role" data-role="volunteer">🤝 Volunteer</div>
+      </div>
+
+      <div id="authForms" style="margin-top:14px;">
+        <div class="row">
+          <input id="email" placeholder="Email" />
+          <input id="password" type="password" placeholder="Password" />
+          <button id="loginBtn">Login</button>
+          <button class="alt" id="registerBtn">Register</button>
+        </div>
+        <div class="row">
+          <button id="voiceLoginBtn" class="alt">🎙 Voice login (Elder)</button>
+          <div class="muted">Voice login uses Web Speech API (front-end demo only)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main layout -->
+    <div id="mainArea" style="display:none;">
+      <div class="grid">
+        <div>
+          <!-- Elder Dashboard -->
+          <div class="card" id="elderDashboard">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><strong class="big">Elder Dashboard</strong><div class="muted small" id="elderName">—</div></div>
+              <div>
+                <button id="logoutBtn" class="alt">Logout</button>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;">
+              <div class="muted">Vitals</div>
+              <div style="display:flex;gap:8px;margin-top:6px;">
+                <div class="card" style="flex:1;">
+                  <div class="muted small">BP</div>
+                  <div id="v_bp" class="big">—</div>
+                </div>
+                <div class="card" style="flex:1;">
+                  <div class="muted small">Sugar</div>
+                  <div id="v_sugar" class="big">—</div>
+                </div>
+                <div class="card" style="flex:1;">
+                  <div class="muted small">Heart</div>
+                  <div id="v_hr" class="big">—</div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button id="openVoiceDiary" class="">🗣 Voice Diary</button>
+                <button id="openMakeFriends" class="alt">💬 Make Friends</button>
+                <button id="openFamilyPortal" class="alt">Family Portal</button>
+              </div>
+
+              <div style="margin-top:10px;">
+                <div class="muted small">Medication Schedule</div>
+                <div id="medList"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Voice diary -->
+          <div class="card" id="voiceDiaryCard" style="display:none;">
+            <strong>Daily Voice Diary</strong>
+            <div class="muted small">Record your daily notes — transcribed locally (Web Speech API)</div>
+            <div class="row" style="margin-top:8px;">
+              <button id="startRecord">Start Recording</button>
+              <button id="stopRecord" class="alt">Stop</button>
+            </div>
+            <div style="margin-top:8px;">
+              <textarea id="diaryText" rows="6" style="width:100%"></textarea>
+              <div class="row" style="margin-top:8px;">
+                <button id="sendDiary">Save & Analyze (send to server)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SOS -->
+          <div class="card" style="margin-top:12px;">
+            <strong>🚨 SOS Emergency</strong>
+            <div class="muted small">One-tap SOS will send your location & medical summary to family / hospital.</div>
+            <div style="margin-top:10px;">
+              <button id="sosBtn" class="sos-btn">📞 SEND SOS NOW</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right column: Map / Live Location & Logs -->
+        <div>
+          <div class="card">
+            <strong>Live Location</strong>
+            <div class="muted small">Uses browser geolocation (demo)</div>
+            <div id="locInfo" style="margin-top:8px;">Lat: — , Lng: —</div>
+            <div style="margin-top:8px;">
+              <button id="shareLocationBtn" class="alt">Update Location</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px;">
+            <strong>Activity Log</strong>
+            <div id="log" class="log"></div>
+            <div style="margin-top:8px;">
+              <button id="clearLog" class="alt">Clear Log</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:12px;">
+            <strong>Quick Actions</strong>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              <button id="fetchProfile">Refresh Profile</button>
+              <button id="fetchMeds" class="alt">Refresh Meds</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <footer>Prototype • Replace <code>API_BASE_URL</code> to connect to your backend • Web Speech & Geolocation used for demo</footer>
+  </div>
+
+  <script>
+    /********************************************************************
+     * CareLink Prototype HTML
+     * - Replace API_BASE_URL with your backend endpoints.
+     * - This is a front-end demo: add real auth validation and HTTPS in prod.
+     ********************************************************************/
+    const API_BASE_URL = "http://localhost:5000/api"; // <-- REPLACE with your backend base URL
+
+    // App state
+    let selectedRole = null;
+    let authToken = localStorage.getItem('carelink_token') || null;
+    let currentElderId = localStorage.getItem('carelink_elderId') || null;
+    let currentLocation = {lat:null,lng:null};
+
+    // Elements
+    const roles = document.querySelectorAll('.role');
+    const loginBtn = document.getElementById('loginBtn');
+    const registerBtn = document.getElementById('registerBtn');
+    const voiceLoginBtn = document.getElementById('voiceLoginBtn');
+    const authCard = document.getElementById('authCard');
+    const mainArea = document.getElementById('mainArea');
+    const elderName = document.getElementById('elderName');
+    const v_bp = document.getElementById('v_bp');
+    const v_sugar = document.getElementById('v_sugar');
+    const v_hr = document.getElementById('v_hr');
+    const medList = document.getElementById('medList');
+    const logEl = document.getElementById('log');
+    const sosBtn = document.getElementById('sosBtn');
+    const shareLocationBtn = document.getElementById('shareLocationBtn');
+    const locInfo = document.getElementById('locInfo');
+    const startRecord = document.getElementById('startRecord');
+    const stopRecord = document.getElementById('stopRecord');
+    const diaryText = document.getElementById('diaryText');
+    const sendDiary = document.getElementById('sendDiary');
+    const openVoiceDiary = document.getElementById('openVoiceDiary');
+    const voiceDiaryCard = document.getElementById('voiceDiaryCard');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const fetchProfile = document.getElementById('fetchProfile');
+    const fetchMeds = document.getElementById('fetchMeds');
+    const clearLog = document.getElementById('clearLog');
+
+    // role selection
+    roles.forEach(r => r.addEventListener('click', () => {
+      roles.forEach(x=>x.classList.remove('selected'));
+      r.classList.add('selected');
+      selectedRole = r.dataset.role;
+      log(Role selected: ${selectedRole});
+    }));
+
+    // helper: log UI
+    function log(msg){
+      const t = new Date().toLocaleTimeString();
+      logEl.innerHTML = <div>[${t}] ${escapeHtml(msg)}</div> + logEl.innerHTML;
+    }
+    function escapeHtml(s){ return (s+'').replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+    // Auth: register & login (simple)
+    registerBtn.addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      if(!email || !password || !selectedRole){ alert('choose role & enter email/password'); return; }
+      try {
+        const res = await fetch(API_BASE_URL + '/auth/register', {
+          method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name:email.split('@')[0], email, password, role: selectedRole })
+        });
+        const data = await res.json();
+        if(res.ok){ authToken = data.token; localStorage.setItem('carelink_token', authToken); log('Registered & logged in'); showMain(); }
+        else alert(data.msg || JSON.stringify(data));
+      } catch (e){ alert('Register error: '+e.message); }
+    });
+
+    loginBtn.addEventListener('click', async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      if(!email || !password){ alert('enter email & password'); return; }
+      try {
+        const res = await fetch(API_BASE_URL + '/auth/login', {
+          method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if(res.ok){ authToken = data.token; localStorage.setItem('carelink_token', authToken); log('Logged in'); showMain(); }
+        else alert(data.msg || JSON.stringify(data));
+      } catch(e){ alert('Login error: '+e.message); }
+    });
+
+    // Voice login (demo): uses speech recognition to get a phrase "login as elder <email>"
+    voiceLoginBtn.addEventListener('click', () => {
+      if(!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) { alert('SpeechRecognition not supported'); return;}
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const rec = new SpeechRecognition();
+      rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+      rec.start();
+      log('Voice login: listening...');
+      rec.onresult = (ev) => {
+        const text = ev.results[0][0].transcript;
+        log('Heard: '+text);
+        // naive parse: expect "login <email>"
+        const m = text.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+        if(m){ document.getElementById('email').value = m[1]; alert('put password then click Login'); }
+      };
+      rec.onerror = (e) => { log('Voice login error: '+e.error); };
+    });
+
+    // show main area if logged in
+    function showMain(){
+      authCard.style.display = 'none';
+      mainArea.style.display = 'block';
+      fetchProfileAndMeds();
+    }
+
+    // on load: if token exists, show main
+    if(authToken){ showMain(); log('Restored auth token'); }
+
+    logoutBtn.addEventListener('click', () => {
+      authToken = null; localStorage.removeItem('carelink_token'); localStorage.removeItem('carelink_elderId');
+      authCard.style.display = ''; mainArea.style.display = 'none'; log('Logged out');
+    });
+
+    // fetch profile (simple) - expects endpoint GET /elders/me
+    async function fetchProfileAndMeds(){
+      try {
+        const res = await fetch(API_BASE_URL + '/elders/me', { headers: authHeaders() });
+        if(!res.ok){ log('Unable to fetch profile'); return; }
+        const data = await res.json();
+        // display vitals
+        elderName.textContent = data.name || '—';
+        v_bp.textContent = data.vitals?.bp || '—';
+        v_sugar.textContent = data.vitals?.sugar || '—';
+        v_hr.textContent = data.vitals?.heartRate || '—';
+        currentElderId = data._id;
+        localStorage.setItem('carelink_elderId', currentElderId);
+        log('Profile loaded');
+        // meds
+        await fetchMedsList();
+      } catch (e) { log('Profile fetch error: '+e.message); }
+    }
+
+    async function fetchMedsList(){
+      try {
+        const res = await fetch(API_BASE_URL + '/meds/elder/' + (currentElderId || ''), { headers: authHeaders() });
+        if(!res.ok){ medList.innerHTML = '<div class="muted">No meds found</div>'; return; }
+        const meds = await res.json();
+        medList.innerHTML = meds.map(m => <div class="med"><div><strong>${m.name}</strong><div class="muted">${m.dosage}</div></div><div><button class="alt" onclick="markTaken('${m._id}')">Taken</button></div></div>).join('');
+        log('Meds loaded: ' + meds.length);
+      } catch (e){ log('Meds fetch error: '+e.message); }
+    }
+
+    // mark taken (demo) - PATCH /meds/:id/taken
+    window.markTaken = async (id) => {
+      try {
+        await fetch(API_BASE_URL + '/meds/' + id + '/taken', { method:'PATCH', headers: authHeaders() });
+        log('Marked med as taken: ' + id);
+      } catch(e){ log('Error marking taken: '+e.message); }
+    };
+
+    // SOS flow: get location & send POST /sos
+    sosBtn.addEventListener('click', async () => {
+      if(!navigator.geolocation){ alert('Geolocation unsupported'); return; }
+      sosBtn.disabled = true; sosBtn.textContent = 'Sending...';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        currentLocation.lat = pos.coords.latitude; currentLocation.lng = pos.coords.longitude;
+        locInfo.textContent = Lat: ${currentLocation.lat.toFixed(5)} , Lng: ${currentLocation.lng.toFixed(5)};
+        try {
+          const body = { elder: currentElderId, location: currentLocation };
+          const res = await fetch(API_BASE_URL + '/sos', { method:'POST', headers: {...authHeaders(),'Content-Type':'application/json'}, body: JSON.stringify(body) });
+          const data = await res.json();
+          log('SOS sent. Server response: ' + (data.msg || JSON.stringify(data)));
+        } catch(e){ log('SOS error: '+e.message); }
+        sosBtn.disabled = false; sosBtn.textContent = '📞 SEND SOS NOW';
+      }, (err) => { alert('Location error: '+err.message); sosBtn.disabled=false; sosBtn.textContent='📞 SEND SOS NOW'; }, { enableHighAccuracy:true });
+    });
+
+    // Share location manual
+    shareLocationBtn.addEventListener('click', () => {
+      if(!navigator.geolocation){ alert('Geolocation unsupported'); return; }
+      navigator.geolocation.getCurrentPosition((pos) => {
+        currentLocation.lat = pos.coords.latitude; currentLocation.lng = pos.coords.longitude;
+        locInfo.textContent = Lat: ${currentLocation.lat.toFixed(5)} , Lng: ${currentLocation.lng.toFixed(5)};
+        log('Location updated');
+        // optionally: send location to backend
+      }, (err)=>{ alert('Location error: '+err.message); });
+    });
+
+    // Voice diary using Web Speech API
+    let recorder = null;
+    if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recorder = new SpeechRecognition();
+      recorder.lang = 'en-US'; recorder.interimResults = true; recorder.maxAlternatives = 1;
+      recorder.onresult = (ev) => {
+        let text = '';
+        for(let i=0;i<ev.results.length;i++){
+          text += ev.results[i][0].transcript + (ev.results[i].isFinal ? '' : '');
+        }
+        diaryText.value = text;
+      }
+      recorder.onerror = (e) => { log('Speech error: '+e.error); };
+    }
+
+    startRecord.addEventListener('click', () => {
+      if(!recorder){ alert('SpeechRecognition not available in this browser'); return; }
+      diaryText.value = '';
+      recorder.start(); log('Recording started');
+    });
+    stopRecord.addEventListener('click', () => { if(recorder){ recorder.stop(); log('Recording stopped'); } });
+
+    sendDiary.addEventListener('click', async () => {
+      const text = diaryText.value.trim();
+      if(!text){ alert('Record or type something first'); return; }
+      try {
+        const body = { elder: currentElderId, text };
+        const res = await fetch(API_BASE_URL + '/diary', { method:'POST', headers: {...authHeaders(),'Content-Type':'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        log('Diary saved. Sentiment: ' + (data.sentiment || 'unknown'));
+        diaryText.value = '';
+      } catch(e){ log('Diary send error: '+e.message); }
+    });
+
+    // toggles
+    openVoiceDiary.addEventListener('click', () => {
+      voiceDiaryCard.style.display = (voiceDiaryCard.style.display === 'none' ? '' : 'none');
+    });
+
+    // convenience fetch buttons
+    fetchProfile.addEventListener('click', fetchProfileAndMeds);
+    fetchMeds.addEventListener('click', fetchMedsList);
+    clearLog.addEventListener('click', ()=> logEl.innerHTML = '');
+
+    // headers helper
+    function authHeaders(){
+      const headers = {};
+      if(authToken) headers['Authorization'] = 'Bearer ' + authToken;
+      return headers;
+    }
+
+    // Try to auto-get geolocation on load (silent)
+    if(navigator.geolocation){
+      navigator.geolocation.getCurrentPosition((pos)=>{
+        currentLocation.lat = pos.coords.latitude; currentLocation.lng = pos.coords.longitude;
+        locInfo.textContent = Lat: ${currentLocation.lat.toFixed(5)} , Lng: ${currentLocation.lng.toFixed(5)};
+        log('Auto location obtained');
+      }, ()=>{}, { maximumAge:60000 });
+    }  
+</script>
+</body>
+</html>
